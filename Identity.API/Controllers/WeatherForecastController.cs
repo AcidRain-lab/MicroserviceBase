@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using StackExchange.Redis;
 
 namespace Identity.API.Controllers
 {
@@ -21,6 +22,14 @@ namespace Identity.API.Controllers
                 Summary = Summaries[Random.Shared.Next(Summaries.Length)]
             })
             .ToArray();
+        }
+
+        [HttpGet("check-redis")]
+        public string CheckRedis([FromServices] IConnectionMultiplexer redis)
+        {
+            var db = redis.GetDatabase();
+            db.StringSet("test_key", "Redis работает! " + DateTime.Now.ToString());
+            return db.StringGet("test_key");
         }
     }
 }

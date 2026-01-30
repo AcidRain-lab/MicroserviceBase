@@ -1,29 +1,33 @@
-# См. статью по ссылке https://aka.ms/customizecontainer, чтобы узнать как настроить контейнер отладки и как Visual Studio использует этот Dockerfile для создания образов для ускорения отладки.
-
-# Этот этап используется при запуске из VS в быстром режиме (по умолчанию для конфигурации отладки)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
+# 1. Базовый образ для запуска приложения
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+USER app
 WORKDIR /app
 EXPOSE 8080
-EXPOSE 8081
 
-
-# Этот этап используется для сборки проекта службы
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# 2. Образ со всеми инструментами для сборки (SDK)
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["Main.Web/Main.Web.csproj", "Main.Web/"]
-RUN dotnet restore "./Main.Web/Main.Web.csproj"
-COPY . .
-WORKDIR "/src/Main.Web"
-RUN dotnet build "./Main.Web.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
-# Этот этап используется для публикации проекта службы, который будет скопирован на последний этап
+# Копируем файл проекта из папки src/Main.Web
+COPY ["src/Main.Web/Main.Web.csproj", "src/Main.Web/"]
+
+# Восстанавливаем зависимости
+RUN dotnet restore "src/Main.Web/Main.Web.csproj"
+
+# Копируем абсолютно все файлы решения в контейнер
+COPY . .
+
+# Переходим в папку проекта для сборки
+WORKDIR "/src/src/Main.Web"
+RUN dotnet build "Main.Web.csproj" -c $BUILD_CONFIGURATION -o /app/build
+
+# 3. Публикация (создание готовых файлов для запуска)
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Main.Web.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "Main.Web.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-# Этот этап используется в рабочей среде или при запуске из VS в обычном режиме (по умолчанию, когда конфигурация отладки не используется)
+# 4. Финальный этап: копируем файлы и запускаем
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .

@@ -3,7 +3,8 @@
     <Project Path="Identity.API/Identity.API.csproj" />
     <Project Path="Main.Web/Main.Web.csproj" />
   </Folder>
-  <Folder Name="/Элементы решения/">
-    <File Path="docker-compose.yml" />
-  </Folder>
+  <Folder Name="/Элементы решения/" />
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
 </Solution>

@@ -1,47 +1,30 @@
-# Версия формата Docker Compose. 3.4 — стабильный стандарт для большинства задач.
 version: '3.4'
 
-# Секция services описывает все контейнеры (сервисы), которые будут работать вместе.
 services:
-
-  # 1. Наш бэкенд (микросервис авторизации)
+  # 1. Микросервис авторизации
   identity.api:
-    # Имя образа, который будет создан. Так он будет называться в памяти Docker.
-    image: identity-api
-    # Инструкции по сборке образа
+    image: ${DOCKER_REGISTRY-}identityapi
     build:
-      # Контекст сборки — это корень проекта (.). 
-      # Это нужно, чтобы Docker видел папку 'src' и мог скопировать код.
       context: .
-      # Путь к конкретному файлу-инструкции для этого проекта
-      dockerfile: src/Identity.API/Dockerfile
-    # Проброс портов: "Порт_твоего_ПК : Порт_внутри_контейнера"
-    # Твой API будет доступен в браузере по адресу localhost:5001
+      dockerfile: Identity.API/Dockerfile
     ports:
-      - "5001:8080"
+      - "5001:8080" # Внешний порт 5001
 
-  # 2. Наш фронтенд (визуальный сайт на MVC)
+  # 2. Наш MVC сайт
   main.web:
-    image: main-web
+    image: ${DOCKER_REGISTRY-}mainweb
     build:
       context: .
-      dockerfile: src/Main.Web/Dockerfile
-    # Сайт будет доступен по адресу localhost:5000
+      dockerfile: Main.Web/Dockerfile
     ports:
-      - "5000:8080"
-    # Очередность запуска: Docker сначала запустит identity.api и redis, 
-    # и только потом начнет запускать этот сайт.
+      - "5000:8080" # Внешний порт 5000
     depends_on:
       - identity.api
       - redis
 
-  # 3. База данных Redis (работает в оперативной памяти)
+  # 3. База данных Redis
   redis:
-    # Docker сам скачает официальный готовый образ Redis последней версии с Docker Hub.
     image: redis:latest
-    # Стандартный порт Redis для связи с нашими сервисами
     ports:
       - "6379:6379"
-    # Политика перезапуска: если контейнер упадет или ПК перезагрузится, 
-    # Docker сам поднимет его снова.
     restart: always

@@ -1,34 +1,33 @@
+using StackExchange.Redis;
 
-namespace Identity.API
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Стандартные сервисы для API
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(); // Используем стандартный Swagger для 8.0
+
+// 2. Подключение к Redis
+try
 {
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            var builder = WebApplication.CreateBuilder(args);
-
-            // Add services to the container.
-
-            builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-            builder.Services.AddOpenApi();
-
-            var app = builder.Build();
-
-            // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
-            {
-                app.MapOpenApi();
-            }
-
-            app.UseHttpsRedirection();
-
-            app.UseAuthorization();
-
-
-            app.MapControllers();
-
-            app.Run();
-        }
-    }
+    var multiplexer = ConnectionMultiplexer.Connect("redis");
+    builder.Services.AddSingleton<IConnectionMultiplexer>(multiplexer);
 }
+catch (Exception ex)
+{
+    Console.WriteLine($"---> Ошибка Redis: {ex.Message}");
+}
+
+var app = builder.Build();
+
+// 3. Настройка конвейера (Pipeline)
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
