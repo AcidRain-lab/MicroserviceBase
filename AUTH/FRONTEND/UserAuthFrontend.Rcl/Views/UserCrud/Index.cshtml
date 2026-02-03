@@ -1,0 +1,280 @@
+@model IEnumerable<WebLoginBLL.DTO.UserDTO>
+@using AlexSecurity
+
+@{
+    ViewData["Title"] = "Users";
+    var roleFilter = ViewBag.RoleFilter as string ?? "All";
+}
+
+<h2>Users</h2>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <a href="@Url.Action("Add", "UnifiedUser")" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Add New User
+        </a>
+    </div>
+    
+    <!-- Фильтрация по ролям -->
+    <div class="btn-group" role="group" aria-label="Role filter">
+        <a href="@Url.Action("Index", "UnifiedUser", new { roleFilter = "All" })" 
+           class="btn @(roleFilter == "All" ? "btn-primary" : "btn-outline-primary")">
+            All
+        </a>
+        <a href="@Url.Action("Index", "UnifiedUser", new { roleFilter = AlxRoles.Client })" 
+           class="btn @(roleFilter == AlxRoles.Client ? "btn-success" : "btn-outline-success")">
+            <i class="bi bi-person"></i> Clients
+        </a>
+        <a href="@Url.Action("Index", "UnifiedUser", new { roleFilter = AlxRoles.UserCook })" 
+           class="btn @(roleFilter == AlxRoles.UserCook ? "btn-warning" : "btn-outline-warning")">
+            <i class="bi bi-person-workspace"></i> Chefs
+        </a>
+        <a href="@Url.Action("Index", "UnifiedUser", new { roleFilter = AlxRoles.Courier })" 
+           class="btn @(roleFilter == AlxRoles.Courier ? "btn-info" : "btn-outline-info")">
+            <i class="bi bi-truck"></i> Couriers
+        </a>
+        <a href="@Url.Action("Index", "UnifiedUser", new { roleFilter = AlxRoles.ItemCategoriesAdmin })" 
+           class="btn @(roleFilter == AlxRoles.ItemCategoriesAdmin ? "btn-purple" : "btn-outline-secondary")">
+            <i class="bi bi-tags"></i> Categories Admin
+        </a>
+        <a href="@Url.Action("Index", "UnifiedUser", new { roleFilter = AlxRoles.Administrator })" 
+           class="btn @(roleFilter == AlxRoles.Administrator ? "btn-danger" : "btn-outline-danger")">
+            <i class="bi bi-shield-lock"></i> Administrators
+        </a>
+    </div>
+</div>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle"></i> @TempData["Message"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null || TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle"></i> @(TempData["Error"] ?? TempData["ErrorMessage"])
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<table class="table table-striped table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>Username</th>
+            <th>First Name</th>
+            <th>Last Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Country</th>
+            <th>Active</th>
+            <th style="min-width: 200px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model)
+        {
+            var roleBadgeClass = user.RoleName switch
+            {
+                AlxRoles.Administrator => "bg-danger",
+                AlxRoles.ItemCategoriesAdmin => "bg-purple text-white",
+                AlxRoles.UserCook => "bg-warning text-dark",
+                AlxRoles.Courier => "bg-info text-dark",
+                AlxRoles.Client => "bg-success",
+                AlxRoles.Registered => "bg-secondary",
+                AlxRoles.Guest => "bg-light text-dark",
+                _ => "bg-secondary"
+            };
+            
+            var roleDisplayName = user.RoleName switch
+            {
+                AlxRoles.Administrator => "Administrator",
+                AlxRoles.ItemCategoriesAdmin => "Categories Admin",
+                AlxRoles.UserCook => "Chef",
+                AlxRoles.Courier => "Courier",
+                AlxRoles.Client => "Client",
+                AlxRoles.Registered => "Registered",
+                AlxRoles.Guest => "Guest",
+                _ => user.RoleName ?? "Unknown"
+            };
+            
+            <tr>
+                <td>@user.UserName</td>
+                <td>@user.FirstName</td>
+                <td>@user.LastName</td>
+                <td>@user.Email</td>
+                <td>@user.Phone</td>
+                <td>
+                    <span class="badge @roleBadgeClass">@roleDisplayName</span>
+                </td>
+                <td>@user.CountryName</td>
+                <td>
+                    @if (user.IsActive)
+                    {
+                        <span class="badge bg-success"><i class="bi bi-check-circle"></i></span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary"><i class="bi bi-x-circle"></i></span>
+                    }
+                </td>
+                <td>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <a href="@Url.Action("Details", "UnifiedUser", new { id = user.Id })" 
+                           class="btn btn-outline-info" title="View Details">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="@Url.Action("Edit", "UnifiedUser", new { id = user.Id })" 
+                           class="btn btn-outline-warning" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        
+                        <!-- Dropdown для удаления -->
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-danger dropdown-toggle" 
+                                    data-bs-toggle="dropdown" aria-expanded="false" title="Delete options">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <button class="dropdown-item text-warning" 
+                                            onclick="confirmDeleteUserOnly('@user.Id', '@user.UserName')">
+                                        <i class="bi bi-person-x"></i> Delete User Only
+                                        <small class="d-block text-muted">Keep client data, menus, orders...</small>
+                                    </button>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <button class="dropdown-item text-danger" 
+                                            onclick="confirmDeleteTotal('@user.Id', '@user.UserName')">
+                                        <i class="bi bi-trash-fill"></i> TOTAL DELETE
+                                        <small class="d-block text-muted">Delete everything permanently!</small>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> No users found.
+    </div>
+}
+
+<!-- Modal: Delete User Only -->
+<div class="modal fade" id="deleteUserOnlyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="bi bi-person-x"></i> Delete User Only</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Delete user <strong id="deleteUserOnlyName"></strong>?</p>
+                <p class="text-muted small">Client data, menus, orders will be kept.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteUserOnlyForm" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-warning">Delete User Only</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Total Delete -->
+<div class="modal fade" id="deleteTotalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-trash-fill"></i> TOTAL DELETE</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Permanently delete user <strong id="deleteTotalUserName"></strong> and ALL related data?</p>
+                <div id="relatedDataInfo" class="alert alert-warning" style="display:none;">
+                    <strong>Related data:</strong>
+                    <div id="relatedDataDetails" class="row mt-2"></div>
+                </div>
+                <p class="text-danger"><strong>This action cannot be undone!</strong></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteTotalForm" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">DELETE EVERYTHING</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-purple { background-color: #6f42c1 !important; }
+    .btn-purple { background-color: #6f42c1 !important; color: white !important; }
+    .dropdown-item small { font-size: 0.75rem; }
+</style>
+
+@section Scripts {
+        <script>
+    function confirmDeleteUserOnly(userId, userName) {
+        var form = document.getElementById('deleteUserOnlyForm');
+        form.action = '@Url.Action("DeleteUserOnly", "UnifiedUser")' + '/' + userId;
+        document.getElementById('deleteUserOnlyName').textContent = userName;
+        new bootstrap.Modal(document.getElementById('deleteUserOnlyModal')).show();
+    }
+
+    function confirmDeleteTotal(userId, userName) {
+        var form = document.getElementById('deleteTotalForm');
+        form.action = '@Url.Action("DeleteTotal", "UnifiedUser")' + '/' + userId;
+        document.getElementById('deleteTotalUserName').textContent = userName;
+        loadRelatedDataInfo(userId);
+        new bootstrap.Modal(document.getElementById('deleteTotalModal')).show();
+    }
+
+    async function loadRelatedDataInfo(userId) {
+        var infoDiv = document.getElementById('relatedDataInfo');
+        var detailsDiv = document.getElementById('relatedDataDetails');
+        
+        try {
+            var response = await fetch('@Url.Action("GetRelatedDataInfo", "UnifiedUser")' + '/' + userId);
+            if (response.ok) {
+                var data = await response.json();
+                
+                if (data.hasAnyData) {
+                    var html = '';
+                    if (data.clientsCount > 0) html += '<div class="col-4"><small>?? Clients: <strong>' + data.clientsCount + '</strong></small></div>';
+                    if (data.ordersCount > 0) html += '<div class="col-4"><small>?? Orders: <strong>' + data.ordersCount + '</strong></small></div>';
+                    if (data.transactionsCount > 0) html += '<div class="col-4"><small>?? Transactions: <strong>' + data.transactionsCount + '</strong></small></div>';
+                    if (data.menusCount > 0) html += '<div class="col-4"><small>?? Menus: <strong>' + data.menusCount + '</strong></small></div>';
+                    if (data.shoppingListsCount > 0) html += '<div class="col-4"><small>?? Shopping: <strong>' + data.shoppingListsCount + '</strong></small></div>';
+                    if (data.messagesCount > 0) html += '<div class="col-4"><small>?? Messages: <strong>' + data.messagesCount + '</strong></small></div>';
+                    if (data.aiProfilesCount > 0) html += '<div class="col-4"><small>?? AI Profiles: <strong>' + data.aiProfilesCount + '</strong></small></div>';
+                    
+                    if (data.ownedClientsCount > 0) {
+                        html += '<div class="col-12 mt-2"><span class="badge bg-warning text-dark">?? This user owns ' + data.ownedClientsCount + ' client(s) - all their data will also be deleted!</span></div>';
+                    }
+                    
+                    detailsDiv.innerHTML = html;
+                    infoDiv.style.display = 'block';
+                } else {
+                    infoDiv.style.display = 'none';
+                }
+            }
+        } catch (e) {
+            console.error('Failed to load related data info', e);
+            infoDiv.style.display = 'none';
+        }
+    }
+</script>
+}

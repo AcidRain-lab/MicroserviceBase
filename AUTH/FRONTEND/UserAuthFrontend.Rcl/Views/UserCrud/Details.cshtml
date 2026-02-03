@@ -1,0 +1,125 @@
+@model WebLoginBLL.DTO.UserDTO
+@using AlexSecurity
+
+@{
+    ViewData["Title"] = "User Details";
+    
+    var roleBadgeClass = Model.RoleName switch
+    {
+        AlxRoles.Administrator => "bg-danger",
+        AlxRoles.ItemCategoriesAdmin => "bg-purple text-white",
+        AlxRoles.UserCook => "bg-warning text-dark",
+        AlxRoles.Courier => "bg-info text-dark",
+        AlxRoles.Client => "bg-success",
+        AlxRoles.Registered => "bg-secondary",
+        AlxRoles.Guest => "bg-light text-dark",
+        _ => "bg-secondary"
+    };
+    
+    var roleDisplayName = Model.RoleName switch
+    {
+        AlxRoles.Administrator => "Administrator",
+        AlxRoles.ItemCategoriesAdmin => "Categories Admin",
+        AlxRoles.UserCook => "Chef",
+        AlxRoles.Courier => "Courier",
+        AlxRoles.Client => "Client",
+        AlxRoles.Registered => "Registered",
+        AlxRoles.Guest => "Guest",
+        _ => Model.RoleName ?? "Unknown"
+    };
+    
+    var genderText = Model.Gender switch
+    {
+        WebLoginBLL.DTO.UserGender.Male => "Male",
+        WebLoginBLL.DTO.UserGender.Female => "Female",
+        _ => "Unknown"
+    };
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>User Details</h2>
+        <div class="d-flex gap-2">
+            <a asp-controller="UnifiedUser" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                <i class="bi bi-pencil-square"></i> Edit
+            </a>
+            <a asp-controller="UnifiedUser" asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-person-circle"></i> User Information
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <dl>
+                                <dt>Username</dt>
+                                <dd>@Model.UserName</dd>
+                                
+                                <dt>Full Name</dt>
+                                <dd>@Model.FirstName @Model.LastName</dd>
+                                
+                                <dt>Email</dt>
+                                <dd><a href="mailto:@Model.Email">@Model.Email</a></dd>
+                                
+                                <dt>Phone</dt>
+                                <dd>@(Model.Phone ?? "—")</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl>
+                                <dt>Role</dt>
+                                <dd><span class="badge @roleBadgeClass">@roleDisplayName</span></dd>
+                                
+                                <dt>Country</dt>
+                                <dd>@(Model.CountryName ?? "—")</dd>
+                                
+                                <dt>Status</dt>
+                                <dd>
+                                    @if (Model.IsActive)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary"><i class="bi bi-x-circle"></i> Inactive</span>
+                                    }
+                                </dd>
+                                
+                                <dt>Gender</dt>
+                                <dd>@genderText</dd>
+                            </dl>
+                        </div>
+                    </div>
+                    
+                    @if (Model.Latitude.HasValue && Model.Longitude.HasValue)
+                    {
+                        <div class="alert alert-light">
+                            <i class="bi bi-geo-alt"></i> 
+                            <strong>Location:</strong> @Model.Latitude, @Model.Longitude
+                        </div>
+                    }
+                    
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" @(Model.IsShared ? "checked" : "") disabled />
+                        <label class="form-check-label">
+                            Profile visible to other users
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-purple { background-color: #6f42c1 !important; }
+    dt { font-weight: 600; color: #666; font-size: 0.875rem; margin-top: 0.5rem; }
+    dd { margin-bottom: 0.5rem; }
+</style>

@@ -1,0 +1,169 @@
+﻿@using Microsoft.Extensions.Configuration
+@model WebLoginBLL.DTO.LoginDTO
+@inject IConfiguration Config
+
+@{
+    var section = Config.GetSection("LoginBranding");
+    var pageTitle = section["PageTitle"] ?? "Login";
+    var brandName = section["BrandName"] ?? "Welcome";
+    var tagline = section["Tagline"] ?? "";
+    var backgroundUrl = section["BackgroundImageUrl"];
+    var logoUrl = section["LogoUrl"];
+    var brandCssUrl = section["BrandCssUrl"];
+    var submitText = section["SubmitText"] ?? "Sign In";
+    var footerText = section["FooterText"] ?? "Secure login";
+
+    ViewData["Title"] = pageTitle;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/_content/UserAuthFrontend.Rcl/css/login-auth.css" asp-append-version="true" />
+
+    @* Кастомный брендовый CSS *@
+    @if (!string.IsNullOrWhiteSpace(brandCssUrl))
+    {
+        <link rel="stylesheet" href="@brandCssUrl" asp-append-version="true" />
+    }
+
+    @* Фон *@
+    @if (!string.IsNullOrWhiteSpace(backgroundUrl))
+    {
+        <style>
+            .auth-main-wrapper {
+                background: url('@backgroundUrl') no-repeat center center fixed;
+                background-size: cover;
+            }
+        </style>
+    }
+
+    <style>
+        .signup-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .signup-link-simple {
+            text-decoration: none;
+            color: #0d6efd;
+            cursor: pointer;
+            transition: color 0.2s;
+            pointer-events: auto;
+        }
+
+        .signup-link-simple:hover {
+            color: #0a58ca;
+            text-decoration: underline;
+        }
+    </style>
+}
+
+<div class="auth-main-wrapper">
+    <div class="auth-card">
+        @if (!string.IsNullOrWhiteSpace(logoUrl))
+        {
+            <div class="text-center mb-2">
+                <img src="@logoUrl" alt="@brandName" class="auth-logo" loading="eager" decoding="async" />
+            </div>
+            <div class="auth-brand brand-font">@brandName</div>
+        }
+        else
+        {
+            <h1 class="auth-brand brand-font">@brandName</h1>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(tagline))
+        {
+            <p class="auth-tagline">@tagline</p>
+        }
+
+        @if (TempData["SuccessMessage"] is string successMsg && !string.IsNullOrWhiteSpace(successMsg))
+        {
+            <div class="alert alert-success">@successMsg</div>
+        }
+        @if (TempData["ErrorMessage"] is string globalErr && !string.IsNullOrWhiteSpace(globalErr))
+        {
+            <div class="alert alert-danger"><strong>Error:</strong> @globalErr</div>
+        }
+        @if (TempData["WarningMessage"] is string warnMsg && !string.IsNullOrWhiteSpace(warnMsg))
+        {
+            <div class="alert alert-warning"><strong>Warning:</strong> @warnMsg</div>
+        }
+
+        @* Показываем все конкретные ошибки (например, "Неправильный логин или пароль") *@
+        @if (ViewData.ModelState.ErrorCount > 0)
+        {
+            <div class="alert alert-danger">
+                <strong>Please fix the following errors:</strong>
+                <ul class="mb-0">
+                    @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <li>@err.ErrorMessage</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <form asp-action="LoginBasic" method="post" class="auth-form" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label asp-for="UserName" class="form-label">Username</label>
+                <input asp-for="UserName" name="UserName" class="form-control" autocomplete="username" />
+                <span asp-validation-for="UserName" class="text-danger small"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Password" class="form-label">Password</label>
+                <input asp-for="Password" id="PasswordInput" name="Password" type="password" class="form-control" autocomplete="current-password" />
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="ShowPasswordToggle" />
+                    <label class="form-check-label" for="ShowPasswordToggle">Show password</label>
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success auth-submit">@submitText</button>
+        </form>
+
+        <div class="signup-wrapper">
+            <a id="forgotPasswordLink" href="/PasswordReset/RequestReset" class="signup-link-simple">
+                <i class="bi bi-key"></i> Forgot Password?
+            </a>
+            <span style="color: #6c757d;">|</span>
+            <a href="/Registration/CreateClientAccount" class="signup-link-simple">
+                <i class="bi bi-person-plus"></i> Sign Up
+            </a>
+        </div>
+
+        <div class="auth-meta small text-muted">@footerText</div>
+
+        @if (ViewBag.AuthDiagnostics != null)
+        {
+            <hr />
+            <details open>
+                <summary><strong>Diagnostics (dev only)</strong></summary>
+                <pre style="white-space:pre-wrap;font-size:11px;background:#f5f5f5;padding:8px;border:1px solid #ddd;">
+@System.Text.Json.JsonSerializer.Serialize(ViewBag.AuthDiagnostics, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })
+                </pre>
+                <div style="font-size:10px;color:#888;">Не включайте в продакшене (Auth:ShowDiagnostics=false)</div>
+            </details>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+    <script>
+        (() => {
+            // Password toggle
+            const pwd = document.getElementById('PasswordInput');
+            const toggle = document.getElementById('ShowPasswordToggle');
+            if (pwd && toggle) {
+                toggle.addEventListener('change', () => {
+                    pwd.type = toggle.checked ? 'text' : 'password';
+                });
+            }
+        })();
+    </script>
+}

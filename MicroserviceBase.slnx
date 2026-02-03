@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/AUTH/">
+    <Project Path="AUTH/CommonLanguagesLib/CommonLanguagesLib.csproj" />
+    <Project Path="AUTH/WebAuthCoreBLL/WebAuthCoreBLL.csproj" />
+    <Project Path="AUTH/WebLoginBLL/WebLoginBLL.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="Identity.API/Identity.API.csproj" />
     <Project Path="Main.Web/Main.Web.csproj" />
